@@ -1,0 +1,27 @@
+services:
+  api:
+    build: ./api
+    ports: ["8000:8000"]
+    environment:
+      LOCALDESK_DB: /data/localdesk.db
+      LOCALDESK_SECRET: ${LOCALDESK_SECRET:-change-me-before-deploy}
+      CORS_ORIGINS: http://localhost:5173
+    volumes: ["localdesk-data:/data"]
+  scheduler:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.worker
+    environment:
+      LOCALDESK_DB: /data/localdesk.db
+      LOCALDESK_SECRET: ${LOCALDESK_SECRET:-change-me-before-deploy}
+    volumes: ["localdesk-data:/data"]
+    depends_on: [api]
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    volumes: ["./web:/app"]
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports: ["5173:5173"]
+    depends_on: [api]
+volumes:
+  localdesk-data:
